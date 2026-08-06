@@ -1,0 +1,54 @@
+const int LDR_PIN   = A0;
+const int GREEN_LED = 8;
+const int RED_LED   = 9;
+const int BUZZER    = 10;
+
+int baseline = 0;
+int thresholdTrip  = 0;   // drop below this to trigger
+int thresholdClear = 0;   // rise above this to reset
+bool alarmActive = false;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(GREEN_LED, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  Serial.println("Calibrating... hands off.");
+  long sum = 0;
+  for (int i = 0; i < 50; i++) {
+    sum += analogRead(LDR_PIN);
+    delay(20);
+  }
+  baseline = sum / 50;
+
+  thresholdTrip  = baseline * 0.85;   // 15% darker
+  thresholdClear = baseline * 0.90;   // 10% darker
+
+  Serial.print("Baseline: ");    Serial.println(baseline);
+  Serial.print("Trip below: ");  Serial.println(thresholdTrip);
+  Serial.print("Clear above: "); Serial.println(thresholdClear);
+}
+
+void loop() {
+  int reading = analogRead(LDR_PIN);
+
+  if (!alarmActive && reading < thresholdTrip) {
+    alarmActive = true;
+  } else if (alarmActive && reading > thresholdClear) {
+    alarmActive = false;
+  }
+
+  digitalWrite(RED_LED,   alarmActive);
+  digitalWrite(GREEN_LED, !alarmActive);
+  digitalWrite(BUZZER,    alarmActive);
+
+  Serial.print("Reading: ");
+  Serial.print(reading);
+  Serial.print("  Voltage: ");
+  Serial.print(reading * 5.0 / 1023.0, 2);
+  Serial.print("V  State: ");
+  Serial.println(alarmActive ? "ALARM" : "clear");
+
+  delay(100);
+}
